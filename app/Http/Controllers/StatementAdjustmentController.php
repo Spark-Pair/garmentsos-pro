@@ -204,8 +204,8 @@ class StatementAdjustmentController extends Controller
 
     public function destroy(StatementAdjustment $statementAdjustment)
     {
-        if ($resp = $this->denyIfNoRole(['developer'])) {
-            return $resp;
+        if (auth()->user()?->role !== 'developer' && !app_can('statement_adjustments', 'override')) {
+            abort(403, 'Only a developer or developer-mode user can delete balance entries.');
         }
 
         app(ModuleBranchService::class)->assertRecordInAllowedBranch($statementAdjustment, 'statement_adjustments');

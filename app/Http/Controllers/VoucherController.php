@@ -760,6 +760,17 @@ class VoucherController extends Controller
             // Step 3: Delete existing payments
             // -----------------------------
             $existingPayments = $voucher->payments()->get();
+            // Older edit payloads can omit bank_account_id for an unchanged
+            // cheque/slip. Remember its linked account before clearing it.
+            $linkedAccountIds = [];
+            foreach ($existingPayments as $old) {
+                if ($old->cheque_id && in_array($old->method, ['Cheque', 'cheque'], true)) {
+                    $linkedAccountIds['cheque:' . $old->cheque_id] = CustomerPayment::whereKey($old->cheque_id)->value('bank_account_id') ?: $old->bank_account_id;
+                }
+                if ($old->slip_id && in_array($old->method, ['Slip', 'slip'], true)) {
+                    $linkedAccountIds['slip:' . $old->slip_id] = CustomerPayment::whereKey($old->slip_id)->value('bank_account_id') ?: $old->bank_account_id;
+                }
+            }
 
             foreach ($existingPayments as $old) {
                 
@@ -899,8 +910,11 @@ class VoucherController extends Controller
                     if (in_array($pd['method'], ['Cheque', 'Slip'])) {
                         $linkKey = $pd['method'] === 'Cheque' ? 'cheque_id' : 'slip_id';
                         if (!empty($pd[$linkKey])) {
+                            $accountKey = strtolower($pd['method']) . ':' . $pd[$linkKey];
+                            $accountId = $pd['bank_account_id'] ?? $linkedAccountIds[$accountKey] ?? null;
+                            $pd['bank_account_id'] = $accountId;
                             CustomerPayment::where('id', $pd[$linkKey])->update([
-                                'bank_account_id' => $pd['bank_account_id'] ?? null,
+                                'bank_account_id' => $accountId,
                                 'is_return'       => false,
                             ]);
                         }
