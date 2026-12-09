@@ -19,6 +19,8 @@ class SalesReturn extends Model
         'invoice_id',
         'type',
         'date',
+        'bilty_no',
+        'cargo_name',
         'quantity',
         'amount',
         'branch_id',
@@ -34,5 +36,9 @@ class SalesReturn extends Model
 
     public function invoice() {
         return $this->belongsTo(Invoice::class, 'invoice_id');
+    }
+
+    public function branch() {
+        return $this->belongsTo(Branch::class, 'branch_id');
     }
 }

@@ -15,7 +15,7 @@ trait SalesReturnComputed
         $invoiceArticle = $this->invoice?->invoiceArticles?->firstWhere('article_id', $this->article_id);
         $description = trim((string) ($invoiceArticle?->description ?: $this->article?->description ?: '-'));
         $customerName = trim(($customer?->customer_name ?? '-') . ' | ' . ($customer?->city?->title ?? '-'), ' |');
-        $returnNo = $this->return_no ?: ('LEGACY-SR-' . optional($this->date)->format('Ymd'));
+        $returnNo = $this->return_no ?: ('LEGACY-SR-' . $this->id);
 
         return [
             'id' => $this->id,
@@ -32,6 +32,8 @@ trait SalesReturnComputed
                 'return_no' => $returnNo,
                 'date' => $this->date?->format('Y-m-d'),
                 'type' => $this->type,
+                'bilty_no' => $this->bilty_no,
+                'cargo_name' => $this->cargo_name,
                 'branch_id' => $this->branch_id,
                 'branch_branding' => app(\App\Services\Branches\ModuleBranchService::class)->documentBranding('sales_returns', $this),
                 'customer' => $customer ? [

@@ -54,6 +54,13 @@
                 </button>
             </div>
 
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <x-input label="Bilty No." name="bilty_no" id="bilty_no" placeholder="Enter Bilty No."
+                    value="{{ old('bilty_no', $editReturn->bilty_no ?? '') }}" />
+                <x-input label="Cargo Name" name="cargo_name" id="cargo_name" placeholder="Enter Cargo Name"
+                    value="{{ old('cargo_name', $editReturn->cargo_name ?? '') }}" />
+            </div>
+
             <div id="article-table" class="w-full text-left text-sm">
                 <div class="flex justify-between items-center text-center bg-[var(--h-bg-color)] rounded-lg py-2 px-2 mb-4">
                     <div class="w-[3%]">#</div>

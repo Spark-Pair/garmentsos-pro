@@ -43,9 +43,17 @@ class SalesReturnController extends Controller
 
             $sales_returns = $salesReturnsQuery->get()
                 ->map->toFormattedArray()
-                ->groupBy('return_no')
-                ->map(function ($lines, $returnNo) {
+                ->groupBy(function ($line) {
+                    $returnNo = (string) ($line['return_no'] ?? '');
+                    $documentKey = str_starts_with($returnNo, 'LEGACY-SR-')
+                        ? 'legacy-' . ($line['id'] ?? '')
+                        : $returnNo;
+
+                    return ($line['data']['branch_id'] ?? 'null') . '|' . $documentKey;
+                })
+                ->map(function ($lines) {
                     $first = $lines->first();
+                    $returnNo = $first['return_no'] ?? null;
                     $customers = $lines->pluck('data.customer.customer_name')->filter()->unique()->values();
                     $previewData = $first['data'] ?? [];
                     $previewData['return_no'] = $returnNo;
@@ -120,6 +128,8 @@ class SalesReturnController extends Controller
             'returns_data' => 'required|json',
             'type' => 'required|in:return,adjustment',
             'return_no' => 'nullable|string|max:255',
+            'bilty_no' => 'nullable|string|max:255',
+            'cargo_name' => 'nullable|string|max:255',
         ]);
 
         if ($validator->fails()) {
@@ -142,15 +152,9 @@ class SalesReturnController extends Controller
                 $hasCustomerPaymentBranch = Schema::hasColumn('customer_payments', 'branch_id');
                 $physicalQuantityLinksSalesReturn = Schema::hasColumn('physical_quantities', 'sales_return_id');
                 $fallbackBranchId = $branches->branchIdForCreate('sales_returns');
-                $returnNo = $data['return_no'] ?? app(BranchSerialService::class)->next(
-                    'sales_returns',
-                    SalesReturn::class,
-                    'return_no',
-                    'SR'
-                );
-
+                $returnNosByBranch = [];
+                $returnNoByBranch = [];
                 $totalsByBranch = [];        // branchId => total amount
-                $firstReturnIdByBranch = [];  // branchId => first SalesReturn id in this batch
 
                 foreach ($returnLines as $line) {
                     $invoiceId = (int) ($line['invoice_id'] ?? 0);
@@ -209,6 +213,16 @@ class SalesReturnController extends Controller
                     // active branch context se nahi. Fallback sirf tab jab
                     // article ki apni branch set na ho.
                     $lineBranchId = $invoiceArticle->article?->branch_id ?? $fallbackBranchId;
+                    $branchKey = $lineBranchId ?? 'null';
+                    if (!array_key_exists($branchKey, $returnNosByBranch)) {
+                        $returnNosByBranch[$branchKey] = $data['return_no'] ?? app(BranchSerialService::class)->nextForBranch(
+                            'sales_returns',
+                            SalesReturn::class,
+                            'return_no',
+                            $lineBranchId
+                        );
+                    }
+                    $returnNo = $returnNosByBranch[$branchKey];
 
                     $salesReturn = SalesReturn::create([
                         'return_no' => $returnNo,
@@ -216,13 +230,15 @@ class SalesReturnController extends Controller
                         'invoice_id' => $invoiceId,
                         'type' => $data['type'],
                         'date' => $data['date'],
+                        'bilty_no' => $data['bilty_no'] ?? null,
+                        'cargo_name' => $data['cargo_name'] ?? null,
                         'quantity' => $quantity,
                         'amount' => $amount,
                         'branch_id' => $lineBranchId,
                     ]);
 
                     $totalsByBranch[$lineBranchId] = ($totalsByBranch[$lineBranchId] ?? 0) + $amount;
-                    $firstReturnIdByBranch[$lineBranchId] ??= $salesReturn->id;
+                    $returnNoByBranch[$lineBranchId] = $returnNo;
 
                     $physicalQuantityData = [
                         'date' => $data['date'],
@@ -269,7 +285,7 @@ class SalesReturnController extends Controller
                         'type' => 'sales_return',
                         'method' => 'return',
                         'amount' => $branchTotal,
-                        'reff_no' => $returnNo,
+                        'reff_no' => $returnNoByBranch[$branchId] ?? null,
                         'remarks' => $data['type'] === 'adjustment' ? 'Invoice adjustment' : 'Sales return',
                     ];
 
@@ -362,6 +378,8 @@ class SalesReturnController extends Controller
             'date' => 'required|date',
             'returns_data' => 'required|json',
             'type' => 'required|in:return,adjustment',
+            'bilty_no' => 'nullable|string|max:255',
+            'cargo_name' => 'nullable|string|max:255',
         ]);
 
         if ($validated->fails()) {

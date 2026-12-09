@@ -1056,6 +1056,8 @@
                                 }
                                 ${data.preview.type != "shipment" ? `<div class="preview-copy leading-none capitalize">${data.preview.type.replace("_", " ")} Copy: ${copyLabelOverride || previewData.copy_label || data.preview.copyLabel || (data.preview.type == "cargo_list" ? "Cargo" : "Customer")}</div>` : ""}
                                 ${data.preview.type == "invoice" ? `<div class="number leading-none capitalize">Carton: ${cartonCount || "-"}</div>` : ""}
+                                ${data.preview.type == "sales_return" && previewData.bilty_no ? `<div class="number leading-none capitalize">Bilty No.: ${previewText(previewData.bilty_no)}</div>` : ""}
+                                ${data.preview.type == "sales_return" && previewData.cargo_name ? `<div class="number leading-none capitalize">Cargo Name: ${previewText(previewData.cargo_name)}</div>` : ""}
                                 ${data.preview.type == "cargo_list" ? `<div class="number leading-none capitalize">Total Cartons: ${totalCartonCount || "-"}</div>` : ""}
                                 ${!["invoice", "order", "shipment", "cargo_list"].includes(data.preview.type) ? `<div class="copy leading-none">Document: ${data.preview.document}</div>` : ""}
                             </div>

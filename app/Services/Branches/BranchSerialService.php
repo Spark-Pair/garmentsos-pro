@@ -65,6 +65,41 @@ class BranchSerialService
         return $this->formatBranchDocumentNumber($baseNumber, $moduleKey, $branchId ? Branch::query()->find($branchId) : null);
     }
 
+    /** Generate a serial in the namespace of the branch that owns the record. */
+    public function nextForBranch(string $moduleKey, string $modelClass, string $column, ?int $branchId, int $pad = 6): string
+    {
+        $moduleKey = $this->branches->canonicalModuleKey($moduleKey);
+        $branch = $branchId ? Branch::query()->find($branchId) : null;
+        $config = $this->branches->runtimeModuleConfig($moduleKey, $branchId);
+        $branchScopedSerial = $branch
+            && ($config['branch_enabled'] ?? false)
+            && ($config['record_filtering_enabled'] ?? false)
+            && ($config['has_branch_id_support'] ?? false);
+        $serialBranchId = $branchScopedSerial ? $branchId : null;
+
+        $this->lockSerialNamespace($moduleKey, $serialBranchId);
+        $baseNumber = $this->nextBaseNumber($moduleKey, $modelClass, $column, $pad, $serialBranchId);
+
+        if (
+            !$branchScopedSerial
+            || !($config['supports_branch_serial_prefix'] ?? $config['supports_serial_prefix'] ?? false)
+        ) {
+            return $baseNumber;
+        }
+
+        $branchPrefix = $this->cleanPrefix($branch->prefix ?: $branch->code ?: '');
+        $docIdentity = $this->cleanPrefix((string) ($config['doc_identity_prefix'] ?? self::DOCUMENT_IDENTITIES[$moduleKey] ?? ''));
+        $baseNumber = $this->stripKnownDocumentPrefix($baseNumber, $branchPrefix, $docIdentity);
+
+        if (!$branchPrefix) {
+            return $baseNumber;
+        }
+
+        return $docIdentity !== ''
+            ? "{$branchPrefix}-{$docIdentity}-{$baseNumber}"
+            : "{$branchPrefix}-{$baseNumber}";
+    }
+
     public function nextProductionTicket(string $workPrefix): string
     {
         $moduleKey = 'productions';

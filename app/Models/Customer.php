@@ -231,7 +231,7 @@ class Customer extends Model
             }))
             ->get();
 
-        $salesReturns = SalesReturn::with(['article', 'invoice'])
+        $salesReturns = SalesReturn::with(['article', 'invoice', 'branch'])
             ->whereHas('invoice', function ($query) {
                 $query->where('customer_id', $this->id);
             })
@@ -298,18 +298,20 @@ class Customer extends Model
         };
 
         $salesReturnRow = function ($r) {
-            $prefix = $r->type === 'adjustment' ? 'ADJ-' : 'SR-';
             $label = $r->type === 'adjustment' ? 'Invoice adjustment' : 'Sales return';
             $invoiceNo = $r->invoice?->invoice_no;
+            $returnNo = $r->return_no ?: (($r->type === 'adjustment' ? 'LEGACY-ADJ-' : 'LEGACY-SR-') . $r->id);
+            $branchLabel = $r->branch?->displayName();
 
             return [
                 'date' => $r->date,
-                'reff_no' => $prefix . $r->id,
+                'reff_no' => $returnNo,
                 'type' => 'payment',
                 'method' => 'return',
                 'payment' => (float) $r->amount,
                 'bill' => 0,
-                'description' => $invoiceNo ? $label . ' | ' . $invoiceNo : $label,
+                'description' => ($invoiceNo ? $label . ' | ' . $invoiceNo : $label)
+                    . ($branchLabel ? ' | ' . $branchLabel : ''),
                 'created_at' => $r->created_at,
                 'source' => [
                     'type' => 'sales_return',
@@ -418,7 +420,11 @@ class Customer extends Model
             }
 
             $salesReturnGroups = $salesReturns->groupBy(
-                fn($r) => Carbon::parse($r->date)->toDateString() . '|' . $r->type
+                fn($r) => implode('|', [
+                    $r->branch_id ?? 'null',
+                    $r->return_no ?: 'legacy-' . $r->id,
+                    $r->type,
+                ])
             );
 
             foreach ($salesReturnGroups as $key => $group) {
@@ -427,14 +433,17 @@ class Customer extends Model
                 $label = $first->type === 'adjustment' ? 'Invoice adjustment' : 'Sales return';
                 $invoiceNumbers = $group->pluck('invoice.invoice_no')->filter()->unique()->values();
                 $invoiceReference = $invoiceNumbers->count() === 1 ? ' | ' . $invoiceNumbers->first() : '';
+                $branchLabel = $first->branch?->displayName();
+                $returnNumber = $first->return_no ?: (($first->type === 'adjustment' ? 'LEGACY-ADJ-' : 'LEGACY-SR-') . $first->id);
                 $statement->push([
                     'date' => $first->date,
-                    'reff_no' => $first->id . '-' . $last->id,
+                    'reff_no' => $returnNumber,
                     'type' => 'payment',
                     'method' => 'return',
                     'payment' => (float) $group->sum('amount'),
                     'bill' => 0,
-                    'description' => $label . $invoiceReference . ' | ' . $first->id . '-' . $last->id,
+                    'description' => $label . $invoiceReference . ($branchLabel ? ' | ' . $branchLabel : '')
+                        . ($group->count() > 1 ? ' | ' . $first->id . '-' . $last->id : ''),
                     'created_at' => $first->created_at,
                     'source' => [
                         'type' => 'sales_return',
