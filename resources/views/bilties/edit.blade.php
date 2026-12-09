@@ -26,8 +26,8 @@
                 <x-input label="Cargo Name" name="cargo_name" id="cargo_name" type="text"
                     value="{{ $bilty->invoice?->cargo_name ?? '-' }}" disabled />
 
-                <x-input label="Cartons" name="carton_count" id="carton_count" type="text"
-                    value="{{ $bilty->invoice?->carton_count ?? '-' }}" disabled />
+                <x-input label="Cartons" name="carton_count" id="carton_count" type="number"
+                    value="{{ old('carton_count', $bilty->invoice?->carton_count ?? 1) }}" min="1" validateMin required />
             </div>
 
             <div class="w-full flex justify-end mt-5">
