@@ -2,6 +2,55 @@
 @source "../views";
 @import "@fortawesome/fontawesome-free/css/all.min.css";
 
+/* Shared custom-select styles must be available on pages that create selects dynamically. */
+.dropDownParent {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.3s ease-in-out, translate 0.3s ease-in-out;
+    translate: 0 -10px;
+    max-width: calc(100vw - 1rem);
+    overflow: hidden;
+    box-shadow: 0 12px 28px rgb(15 23 42 / 0.18);
+}
+
+.selectParent.select-open .dropDownParent {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: all;
+    translate: 0;
+}
+
+.selectParent:focus-within > .form-group > .field-control > input:first-child {
+    outline: 1px solid var(--primary-color);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 22%, transparent);
+}
+
+.form-group.has-field-error > .selectParent:focus-within > .form-group > .field-control > input:first-child {
+    outline-color: var(--border-error) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--border-error) 12%, transparent) !important;
+}
+
+.selected {
+    background-color: var(--h-bg-color);
+    color: var(--text-color);
+}
+
+.select-active {
+    background-color: var(--h-bg-color);
+}
+
+.optionsDropdown li[data-multiple="true"].selected::after {
+    content: '✓';
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    color: var(--primary-color);
+    font-weight: 700;
+    transform: translateY(-50%);
+}
+
 #preview-container .preview,
 #preview-container .preview-page,
 #preview-container .preview-document,

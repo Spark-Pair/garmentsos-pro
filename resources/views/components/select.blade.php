@@ -65,6 +65,7 @@
      */
     .dropDownParent {
         opacity: 0;
+        visibility: hidden;
         pointer-events: none;
         transition:
             opacity 0.3s ease-in-out,
@@ -72,8 +73,9 @@
         translate: 0 -10px;
     }
 
-    .selectParent:has(input:focus) .dropDownParent {
+    .selectParent.select-open .dropDownParent {
         opacity: 1;
+        visibility: visible;
         pointer-events: all;
         translate: 0;
     }

@@ -18,6 +18,32 @@ function getSelectScope(elem) {
     return elem.closest('form') || document;
 }
 
+function closeSelectDropdowns(except = null) {
+    document.querySelectorAll('.selectParent.select-open').forEach(selectParent => {
+        if (selectParent !== except) {
+            selectParent.classList.remove('select-open');
+        }
+    });
+}
+
+document.addEventListener('mousedown', event => {
+    if (!event.target.closest?.('.selectParent')) {
+        closeSelectDropdowns();
+    }
+}, true);
+
+document.addEventListener('focusin', event => {
+    closeSelectDropdowns(event.target.closest?.('.selectParent') || null);
+});
+
+document.addEventListener('scroll', event => {
+    if (!event.target.closest?.('.dropDownParent')) {
+        closeSelectDropdowns();
+    }
+}, true);
+
+window.addEventListener('resize', () => closeSelectDropdowns());
+
 function formatMultiSelectText(selectedTexts) {
     if (!selectedTexts.length) return "";
     if (selectedTexts.length <= 2) return selectedTexts.join(", ");
@@ -86,6 +112,7 @@ function selectThisOption(optionLiElem, options = {}) {
             dropdownSearch.value = selectSearch.value;
         }
         dbInput.value = optionValue;
+        optionLiElem.closest('.selectParent')?.classList.remove('select-open');
 
         allOptions.forEach(li => li.classList.remove('selected'));
         optionLiElem.classList.add('selected');
@@ -287,6 +314,8 @@ function selectFirstOption(forId, scope = document, options = {}) {
 
 function selectClicked(input) {
     const selectParent = input.closest('.selectParent');
+    closeSelectDropdowns(selectParent);
+    selectParent.classList.add('select-open');
     const searchInput = selectParent.querySelector('.dropDownParent input');
     const dropdown = selectParent.querySelector('.optionsDropdown');
     const dropdownParent = selectParent.querySelector('.dropDownParent');
@@ -323,10 +352,20 @@ function selectClicked(input) {
     }
 
     const inputRect = input.getBoundingClientRect();
+    const viewportPadding = 8;
+    const panelWidth = Math.min(inputRect.width, window.innerWidth - viewportPadding * 2);
+    dropdownParent.style.width = `${panelWidth}px`;
+    dropdownParent.style.left = `${Math.max(
+        viewportPadding,
+        Math.min(inputRect.left, window.innerWidth - panelWidth - viewportPadding),
+    )}px`;
+    const panelHeight = dropdownParent.getBoundingClientRect().height;
+    let top = inputRect.bottom + viewportPadding;
+    if (top + panelHeight > window.innerHeight - viewportPadding) {
+        top = Math.max(viewportPadding, inputRect.top - panelHeight - viewportPadding);
+    }
 
-    dropdownParent.style.width = inputRect.width + "px";
-    dropdownParent.style.top = `${inputRect.top + inputRect.height}px`;
-    dropdownParent.style.left = `${inputRect.left}px`;
+    dropdownParent.style.top = `${top}px`;
 
     // ===============================
     // Scroll to selected option
@@ -350,6 +389,12 @@ function selectClicked(input) {
 }
 
 function selectKeyDown(event, input) {
+    if (event.key === 'Escape') {
+        input.closest('.selectParent')?.classList.remove('select-open');
+        input.blur();
+        return;
+    }
+
     if (event.key === "Enter" && event.shiftKey) {
         event.preventDefault();
         event.stopImmediatePropagation();
