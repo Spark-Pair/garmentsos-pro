@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\Filterable;
 use App\Models\BankAccount;
 use App\Models\Customer;
+use App\Models\Employee;
 use App\Models\Supplier;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -90,16 +91,18 @@ class StatementAdjustment extends Model
                 $class = match ($value) {
                     'customer' => Customer::class,
                     'supplier' => Supplier::class,
+                    'employee' => Employee::class,
                     'bank_account' => BankAccount::class,
                     default => null,
                 };
 
                 return $class ? $query->where('adjustable_type', $class) : $query;
             case 'name':
-                return $query->whereHasMorph('adjustable', [Customer::class, Supplier::class, BankAccount::class], function ($q, $type) use ($value) {
+                return $query->whereHasMorph('adjustable', [Customer::class, Supplier::class, Employee::class, BankAccount::class], function ($q, $type) use ($value) {
                     match ($type) {
                         Customer::class => $q->where('customer_name', 'like', "%$value%"),
                         Supplier::class => $q->where('supplier_name', 'like', "%$value%"),
+                        Employee::class => $q->where('employee_name', 'like', "%$value%"),
                         BankAccount::class => $q->where('account_title', 'like', "%$value%"),
                         default => $q,
                     };
@@ -127,6 +130,7 @@ class StatementAdjustment extends Model
         return match ($this->adjustable_type) {
             Customer::class => 'Customer',
             Supplier::class => 'Supplier',
+            Employee::class => 'Employee',
             BankAccount::class => 'Bank Account',
             default => 'Unknown',
         };
@@ -142,6 +146,10 @@ class StatementAdjustment extends Model
 
         if ($adjustable instanceof Supplier) {
             return $adjustable->supplier_name;
+        }
+
+        if ($adjustable instanceof Employee) {
+            return $adjustable->employee_name;
         }
 
         if ($adjustable instanceof BankAccount) {

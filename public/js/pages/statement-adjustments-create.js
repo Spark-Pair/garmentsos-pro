@@ -89,6 +89,11 @@
                 return item.supplier_name ?? '-';
             }
 
+            if (category === 'employee') {
+                const typeLabel = item.employee_category === 'staff' ? 'Staff Type' : 'Worker Type';
+                return `${item.employee_name ?? '-'} | ${typeLabel}: ${item.type?.title ?? '-'}`;
+            }
+
             if (category === 'bank_account') {
                 return `${item.account_title ?? '-'} | ${item.bank?.short_title ?? '-'}`;
             }

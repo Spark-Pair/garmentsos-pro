@@ -318,6 +318,7 @@ class ReportController extends Controller
             'customer_name' => $record->customer_name ?? null,
             'supplier_name' => $record->supplier_name ?? null,
             'employee_name' => $record->employee_name ?? null,
+            'employee_category' => $record instanceof Employee ? $record->category : null,
             'type' => $employeeType ? [
                 'id' => $employeeType->id,
                 'title' => $employeeType->title,

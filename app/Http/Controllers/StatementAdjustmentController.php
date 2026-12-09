@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BankAccount;
 use App\Models\Customer;
+use App\Models\Employee;
 use App\Models\StatementAdjustment;
 use App\Models\Supplier;
 use App\Models\CustomerPayment;
@@ -76,7 +77,7 @@ class StatementAdjustmentController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'category' => 'required|in:customer,supplier,bank_account',
+            'category' => 'required|in:customer,supplier,employee,bank_account',
             'adjustable_id' => 'required|integer',
         ]);
 
@@ -107,7 +108,7 @@ class StatementAdjustmentController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'category' => 'required|in:customer,supplier,bank_account',
+            'category' => 'required|in:customer,supplier,employee,bank_account',
             'adjustable_id' => 'required|integer',
             'date' => 'required|date',
             'entry_type' => 'required|in:opening_balance,adjustment',
@@ -138,13 +139,21 @@ class StatementAdjustmentController extends Controller
         }
 
         DB::transaction(function () use ($request, $adjustable, $resolvedDate, $branches) {
-            $adjustable->statementAdjustments()->create($branches->assignBranchOnCreate([
+            $attributes = [
                 'date' => $resolvedDate,
                 'entry_type' => $request->entry_type,
                 'direction' => $request->direction,
                 'amount' => $request->amount,
                 'remarks' => $request->remarks,
-            ], 'statement_adjustments'));
+            ];
+
+            if ($adjustable instanceof Employee && $adjustable->branch_id) {
+                $attributes['branch_id'] = $adjustable->branch_id;
+            } else {
+                $attributes = $branches->assignBranchOnCreate($attributes, 'statement_adjustments');
+            }
+
+            $adjustable->statementAdjustments()->create($attributes);
         });
 
         return redirect()->route('statement-adjustments.create')->with('success', 'Opening balance / adjustment added successfully.');
@@ -160,7 +169,7 @@ class StatementAdjustmentController extends Controller
         $branches->assertRecordInAllowedBranch($statementAdjustment, 'statement_adjustments');
 
         $validator = Validator::make($request->all(), [
-            'category' => 'required|in:customer,supplier,bank_account',
+            'category' => 'required|in:customer,supplier,employee,bank_account',
             'adjustable_id' => 'required|integer',
             'date' => 'required|date',
             'entry_type' => 'required|in:opening_balance,adjustment',
@@ -190,6 +199,10 @@ class StatementAdjustmentController extends Controller
         }
 
         $statementAdjustment->adjustable()->associate($adjustable);
+        if ($adjustable instanceof Employee) {
+            $statementAdjustment->branch_id = $adjustable->branch_id
+                ?? $branches->branchIdForCreate('statement_adjustments');
+        }
         $statementAdjustment->fill([
             'date' => $resolvedDate,
             'entry_type' => $request->entry_type,
@@ -220,6 +233,7 @@ class StatementAdjustmentController extends Controller
         return [
             'customer' => ['text' => 'Customer'],
             'supplier' => ['text' => 'Supplier'],
+            'employee' => ['text' => 'Employee'],
             'bank_account' => ['text' => 'Bank Account'],
         ];
     }
@@ -245,6 +259,7 @@ class StatementAdjustmentController extends Controller
         return match ($class) {
             Customer::class => 'customer',
             Supplier::class => 'supplier',
+            Employee::class => 'employee',
             BankAccount::class => 'bank_account',
             default => '',
         };
@@ -255,6 +270,7 @@ class StatementAdjustmentController extends Controller
         return match ($category) {
             'customer' => Customer::class,
             'supplier' => Supplier::class,
+            'employee' => Employee::class,
             'bank_account' => BankAccount::class,
         };
     }
@@ -264,6 +280,7 @@ class StatementAdjustmentController extends Controller
         return match ($category) {
             'customer' => 'customers',
             'supplier' => 'suppliers',
+            'employee' => 'employees',
             'bank_account' => 'bank_accounts',
         };
     }
@@ -303,6 +320,14 @@ class StatementAdjustmentController extends Controller
             }
 
             return $this->minCarbonDate([$expenseMin, $paymentMin, $productionMin]);
+        }
+
+        if ($category === 'employee' && $adjustable instanceof Employee) {
+            return $this->minCarbonDate([
+                $adjustable->productions()->min('receive_date'),
+                $adjustable->payments()->min('date'),
+                $adjustable->salaries()->min('month'),
+            ]);
         }
 
         if ($category === 'bank_account' && $adjustable instanceof BankAccount) {

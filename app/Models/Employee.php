@@ -66,6 +66,10 @@ class Employee extends Model
         return $this->hasMany(EmployeePayment::class, 'employee_id');
     }
 
+    public function statementAdjustments() {
+        return $this->morphMany(StatementAdjustment::class, 'adjustable');
+    }
+
     public function supplier() {
         return $this->hasOne(Supplier::class, 'worker_id');
     }
@@ -79,6 +83,7 @@ class Employee extends Model
     {
         $productionsQuery = $this->productions();
         $paymentsQuery = $this->payments();
+        $adjustmentsQuery = $this->statementAdjustments();
         $salariesQuery = $this->salaries(); // 👈 new line
         $branchIds = collect($branchIds ?? [])
             ->filter(fn ($id) => is_numeric($id))
@@ -104,18 +109,21 @@ class Employee extends Model
         $applyBranchScope($productionsQuery, 'productions');
         $applyBranchScope($paymentsQuery, 'employee_payments');
         $applyBranchScope($salariesQuery, 'salaries');
+        $applyBranchScope($adjustmentsQuery, 'statement_adjustments');
 
         DateRange::apply($productionsQuery, 'receive_date', $fromDate, $toDate, $includeGivenDate);
         DateRange::apply($paymentsQuery, 'date', $fromDate, $toDate, $includeGivenDate);
         $this->applySalaryMonthRange($salariesQuery, $fromDate, $toDate, $includeGivenDate);
+        DateRange::apply($adjustmentsQuery, 'date', $fromDate, $toDate, $includeGivenDate);
 
         // Calculate totals
         $totalProductions = $productionsQuery->sum('amount') ?? 0;
         $totalPayments = $paymentsQuery->sum('amount') ?? 0;
+        $adjustmentsNet = (float) $adjustmentsQuery->get()->sum(fn ($adjustment) => (float) $adjustment->net_amount);
         $totalSalaries = $salariesQuery->sum('amount') ?? 0; // 👈 added
 
         // Final balance (production - payments - salary)
-        $balance = ($totalProductions + $totalSalaries) - $totalPayments;
+        $balance = ($totalProductions + $totalSalaries) - $totalPayments + $adjustmentsNet;
 
         return $formatted ? \App\Support\Money::format($balance) : $balance;
     }
@@ -171,6 +179,9 @@ class Employee extends Model
         $salaryQuery = $this->salaries()
             ->whereBetween('month', [Carbon::parse($fromDate)->format('Y-m'), Carbon::parse($toDate)->format('Y-m')])
             ->when($hasBranchScope && Schema::hasColumn('salaries', 'branch_id'), $branchScope);
+        $adjustmentQuery = $this->statementAdjustments()
+            ->whereBetween(DB::raw('DATE(date)'), [$start, $end])
+            ->when($hasBranchScope && Schema::hasColumn('statement_adjustments', 'branch_id'), $branchScope);
 
         $normalizeDateValue = function ($value) {
             if ($value instanceof \DateTimeInterface) {
@@ -222,10 +233,18 @@ class Employee extends Model
                 'payment' => (float) ($payment->amount ?? 0),
                 'created_at' => $payment->created_at,
             ]);
+            $adjustments = $mapQuery($adjustmentQuery, fn ($adjustment) => [
+                'type' => $adjustment->direction === 'plus' ? 'invoice' : 'payment',
+                'date' => $rawDate($adjustment, 'date')?->toDateString(),
+                'bill' => $adjustment->direction === 'plus' ? (float) $adjustment->amount : 0,
+                'payment' => $adjustment->direction === 'minus' ? (float) $adjustment->amount : 0,
+                'created_at' => $adjustment->created_at,
+            ]);
 
             $statement = $productions
                 ->merge($salaries)
                 ->merge($payments)
+                ->merge($adjustments)
                 ->groupBy('date')
                 ->flatMap(function ($rows, $date) {
                     $rows = $rows->sortBy('created_at');
@@ -338,10 +357,25 @@ class Employee extends Model
                     'id' => $payment->id,
                 ],
             ]);
+            $adjustments = $mapQuery($adjustmentQuery, fn ($adjustment) => [
+                'date' => $rawDate($adjustment, 'date'),
+                'reff_no' => ($adjustment->entry_type === 'opening_balance' ? 'OB-' : 'ADJ-') . $adjustment->id,
+                'type' => $adjustment->direction === 'plus' ? 'invoice' : 'payment',
+                'method' => $adjustment->entry_type === 'opening_balance' ? 'Opening Balance' : 'Adjustment',
+                'bill' => $adjustment->direction === 'plus' ? (float) $adjustment->amount : 0,
+                'payment' => $adjustment->direction === 'minus' ? (float) $adjustment->amount : 0,
+                'description' => $adjustment->remarks ?: ($adjustment->entry_type === 'opening_balance' ? 'Opening Balance' : 'Adjustment'),
+                'created_at' => $adjustment->created_at,
+                'source' => [
+                    'type' => 'statement_adjustment',
+                    'id' => $adjustment->id,
+                ],
+            ]);
 
             $statement = $productions
                 ->merge($salaries)
                 ->merge($payments)
+                ->merge($adjustments)
                 ->sortBy($makeSortKey)
                 ->values();
         }
