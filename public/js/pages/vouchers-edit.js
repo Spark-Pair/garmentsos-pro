@@ -88,9 +88,18 @@ function initVouchersEdit() {
 
         if (supplierSelectDom && supplierSelectDom.value != '') {
             const selectedOption = supplierSelectDom.closest('.selectParent')?.querySelector(`ul[data-for="supplier_id"] li.selected[data-value="${supplierSelectDom.value}"]`);
-            selectedSupplier = selectedOption?.dataset.option
+            const selectedSupplierPayload = selectedOption?.dataset.option
                 ? JSON.parse(selectedOption.dataset.option)
-                : voucher.supplier;
+                : null;
+            const isVoucherSupplier = Number(voucher.supplier?.id) === Number(supplierSelectDom.value);
+            selectedSupplier = isVoucherSupplier
+                ? {
+                    ...voucher.supplier,
+                    ...(selectedSupplierPayload || {}),
+                    payments: voucher.supplier.payments || [],
+                    expenses: voucher.supplier.expenses || [],
+                }
+                : (selectedSupplierPayload || voucher.supplier);
             methodSelectDom.disabled = false;
             const initialBalance = selectedSupplier.balance_at_date ?? selectedSupplier.balance ?? 0;
             balanceDom.value = formatNumbersWithDigits(initialBalance, 1, 1);
@@ -557,36 +566,59 @@ function initVouchersEdit() {
 
             if (elem.value == 'program') {
                 let paymentSelectDom = document.querySelector(`ul[data-for="program_id"]`);
-
-                let allPayments = selectedSupplier.payments;
-
-                const filteredPayments = allPayments.filter(payment => {
-                    return formatDate(payment.date, false, true) <= formatDate(dateDom.value, false, true);
-                });
-
                 paymentSelectDom.innerHTML = `
                     <li data-for="program_id" data-value="" onmousedown="selectThisOption(this)" class="py-2 px-3 cursor-pointer rounded-lg hover:bg-[var(--h-bg-color)] selected">-- Select program --</li>
                 `;
-
-                filteredPayments.forEach(payment => {
-                    paymentSelectDom.innerHTML += `
-                        <li data-for="program_id" data-value="${payment.program_id}" data-option='${jsonAttr(payment)}' onmousedown="selectThisOption(this)" class="py-2 px-3 cursor-pointer rounded-lg hover:bg-[var(--h-bg-color)]">${formatNumbersWithDigits(payment.amount, 1, 1)} | ${payment.program.customer.customer_name} | ${payment.program.customer.city.title} | ${payment.transaction_id} | ${formatDate(payment.date)}</li>
-                    `;
-                })
-
-                if (filteredPayments.length > 0) {
-                    document.querySelector('input[name="program_id_name"]').disabled = false;
-                    document.querySelector('input[name="program_id_name"]').placeholder = '-- Select program --';
-                }
+                const programSelectInput = document.querySelector('input[name="program_id_name"]');
+                programSelectInput.disabled = true;
+                programSelectInput.placeholder = 'Loading program payments...';
 
                 document.querySelector('input[name="program_id"]').addEventListener('change', () => {
                     let selectedOption = paymentSelectDom.querySelector('li.selected');
                     let selectedPayment = JSON.parse(selectedOption.getAttribute('data-option')) || '';
+                    if (!selectedPayment || !selectedPayment.id) return;
 
                     selectedDom.value = JSON.stringify(selectedPayment);
+                    document.querySelector('.dbInput[data-for="program_id"]').value = selectedPayment.program_id;
                     document.getElementById('amount').value = selectedPayment.amount;
                     document.getElementById('payment_id').value = selectedPayment.id;
                 })
+
+                $.ajax({
+                    url: '/vouchers/create',
+                    type: 'GET',
+                    data: {
+                        supplier_id: supplierSelectDom.value,
+                        payment_method: 'program',
+                        date: dateDom.value,
+                        voucher_id: voucher.id,
+                    },
+                    success: function (response) {
+                        const availablePayments = (response.payments_options || [])
+                            .map(option => option.dataset)
+                            .filter(payment => payment && (
+                                Number(payment.voucher_id) === Number(voucher.id)
+                                || formatDate(payment.date, false, true) <= formatDate(dateDom.value, false, true)
+                            ));
+
+                        availablePayments.forEach(payment => {
+                            paymentSelectDom.innerHTML += `
+                                <li data-for="program_id" data-value="${payment.id}" data-option='${jsonAttr(payment)}' onmousedown="selectThisOption(this)" class="py-2 px-3 cursor-pointer rounded-lg hover:bg-[var(--h-bg-color)]">${formatNumbersWithDigits(payment.amount, 1, 1)} | ${payment.program?.customer?.customer_name ?? '-'} | ${payment.program?.customer?.city?.title ?? '-'} | ${payment.transaction_id || '-'} | ${formatDate(payment.date)}</li>
+                            `;
+                        });
+
+                        if (availablePayments.length > 0) {
+                            programSelectInput.disabled = false;
+                            programSelectInput.placeholder = '-- Select program --';
+                        } else {
+                            programSelectInput.placeholder = '-- No Options Available --';
+                        }
+                    },
+                    error: function (xhr) {
+                        console.error('Unable to load voucher program payments:', xhr);
+                        programSelectInput.placeholder = '-- Unable to load payments --';
+                    },
+                });
             }
 
             if (elem.value == 'purchase_return') {
@@ -628,16 +660,28 @@ function initVouchersEdit() {
                 const key = type + '_id';
                 const inputName = key + '_name';
 
-                const usedIds = paymentDetailsArray
-                    .map(item => item[key])
-                    .filter(id => id !== undefined && id !== null);
+                if (type === 'program') {
+                    const usedPaymentIds = new Set(paymentDetailsArray
+                        .map(item => Number(item.payment_id ?? item.id))
+                        .filter(id => Number.isFinite(id) && id > 0));
 
-                usedIds.forEach(id => {
-                    const listItem = document.querySelector(`ul[data-for="${key}"] li[data-value="${id}"]`);
-                    if (listItem) {
-                        listItem.style.display = 'none';
-                    }
-                });
+                    document.querySelectorAll(`ul[data-for="${key}"] li[data-value]`).forEach(listItem => {
+                        const payment = JSON.parse(listItem.dataset.option || 'null');
+                        if (payment && usedPaymentIds.has(Number(payment.id))
+                            && Number(payment.voucher_id) !== Number(voucher.id)) {
+                            listItem.style.display = 'none';
+                        }
+                    });
+                } else {
+                    const usedIds = paymentDetailsArray
+                        .map(item => item[key])
+                        .filter(id => id !== undefined && id !== null);
+
+                    usedIds.forEach(id => {
+                        const listItem = document.querySelector(`ul[data-for="${key}"] li[data-value="${id}"]`);
+                        if (listItem) listItem.style.display = 'none';
+                    });
+                }
 
                 const allListItems = document.querySelectorAll(`ul[data-for="${key}"] li`);
                 const visibleListItems = Array.from(allListItems).filter(li => li.style.display !== 'none');
@@ -705,9 +749,23 @@ function initVouchersEdit() {
             if (selectedMethod == 'Purchase Return') {
                 selectedMethod = 'p. return';
             }
-            totalPayment += detail.amount;
             detail['method'] = selectedMethod;
-            paymentDetailsArray.push(detail);
+
+            const existingProgramIndex = selectedMethod === 'program'
+                ? paymentDetailsArray.findIndex(item => Number(item.payment_id ?? item.id) === Number(detail.payment_id))
+                : -1;
+
+            if (existingProgramIndex >= 0) {
+                totalPayment -= parseFormattedNumber(paymentDetailsArray[existingProgramIndex].amount);
+                paymentDetailsArray[existingProgramIndex] = {
+                    ...paymentDetailsArray[existingProgramIndex],
+                    ...detail,
+                };
+            } else {
+                paymentDetailsArray.push(detail);
+            }
+
+            totalPayment += detail.amount;
             renderList();
         }
         closeModal('modalForm');

@@ -153,11 +153,33 @@ class VoucherController extends Controller
                     ];
                 })->values()->toArray();
             } else if ($paymentMethod === 'program') {
+                $currentVoucher = null;
+                if ($request->filled('voucher_id')) {
+                    $currentVoucher = Voucher::query()
+                        ->whereKey($request->integer('voucher_id'))
+                        ->first();
+
+                    if (!$currentVoucher) {
+                        abort(404);
+                    }
+
+                    app(ModuleBranchService::class)->assertRecordInAllowedBranch($currentVoucher, 'vouchers');
+                    if ((int) $currentVoucher->supplier_id !== (int) $supplier_id) {
+                        $currentVoucher = null;
+                    }
+                }
+
                 $payments = SupplierPayment::where('supplier_id', $supplier_id)
                     ->whereRaw('LOWER(method) LIKE ?', ['%program%'])
-                    ->whereNull('voucher_id')
+                    ->where(function ($query) use ($currentVoucher) {
+                        $query->whereNull('voucher_id');
+                        if ($currentVoucher) {
+                            $query->orWhere('voucher_id', $currentVoucher->id);
+                        }
+                    })
                     ->select(
                         'id',
+                        'voucher_id',
                         'program_id',
                         'amount',
                         'transaction_id',
