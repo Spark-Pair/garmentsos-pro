@@ -51,8 +51,9 @@ class EmployeePaymentController extends Controller
             ->all();
 
         $all_types = $staff + $worker;
+        $canUpdate = app_menu_can('employee_payments', ['developer', 'owner', 'admin', 'accountant'], 'update');
 
-        return view('employee-payments.index', compact('all_types', 'authLayout'));
+        return view('employee-payments.index', compact('all_types', 'authLayout', 'canUpdate'));
     }
 
     /**
@@ -75,6 +76,8 @@ class EmployeePaymentController extends Controller
         if ($resp = $this->denyIfNoRole(['developer', 'owner', 'admin', 'accountant'])) {
             return $resp;
         }
+
+        $this->normalizeWholeAmount($request);
 
         $request->validate([
             'employee_id' => 'required|integer|exists:employees,id',
@@ -113,8 +116,8 @@ class EmployeePaymentController extends Controller
     {
         app(ModuleBranchService::class)->assertRecordInAllowedBranch($employeePayment, 'employee_payments');
 
-        if ($resp = $this->denyIfNoRole(['developer'])) {
-            return $resp;
+        if (!app_menu_can('employee_payments', ['developer', 'owner', 'admin', 'accountant'], 'update')) {
+            return redirect(route('home'))->with('error', 'You do not have permission to edit employee payments.');
         }
 
         $employeePayment->load('employee.type');
@@ -129,9 +132,11 @@ class EmployeePaymentController extends Controller
     {
         app(ModuleBranchService::class)->assertRecordInAllowedBranch($employeePayment, 'employee_payments');
 
-        if ($resp = $this->denyIfNoRole(['developer'])) {
-            return $resp;
+        if (!app_menu_can('employee_payments', ['developer', 'owner', 'admin', 'accountant'], 'update')) {
+            return redirect(route('home'))->with('error', 'You do not have permission to edit employee payments.');
         }
+
+        $this->normalizeWholeAmount($request);
 
         $request->validate([
             'employee_id' => 'required|integer|exists:employees,id',
@@ -169,5 +174,18 @@ class EmployeePaymentController extends Controller
         $employeePayment->delete();
 
         return redirect()->route('employee-payments.index')->with('success', 'Payment deleted successfully.');
+    }
+
+    private function normalizeWholeAmount(Request $request): void
+    {
+        $amount = trim(str_replace(',', '', (string) $request->input('amount', '')));
+        if (!preg_match('/^(\d+)(?:\.0+)?$/D', $amount, $matches)) {
+            return;
+        }
+
+        $wholeAmount = ltrim($matches[1], '0') ?: '0';
+        if (filter_var($wholeAmount, FILTER_VALIDATE_INT) !== false) {
+            $request->merge(['amount' => $wholeAmount]);
+        }
     }
 }

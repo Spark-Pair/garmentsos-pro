@@ -82,6 +82,7 @@
 <script>
         window.__employeePaymentsIndex = {
             authLayout: @json($authLayout),
+            canUpdate: @json($canUpdate),
         };
     </script>
 @endpush

@@ -2,6 +2,7 @@
 function initEmployeePaymentsIndex() {
     const config = window.__employeePaymentsIndex || {};
         window.authLayout = config.authLayout || "table";
+        const canUpdate = Boolean(config.canUpdate);
 
         window.createRow = function createRow(data) {
             return `
@@ -28,12 +29,10 @@ function initEmployeePaymentsIndex() {
                 data: data,
                 x: e.pageX,
                 y: e.pageY,
-                actions: window.authLayout === "developer"
-                    ? [
-                        { id: "edit-employee-payment", text: "Edit", link: `/employee-payments/${data.id}/edit` },
-                        { id: "delete-employee-payment", text: "Delete", onclick: `submitResourceDelete('/employee-payments/${data.id}')` },
-                    ]
-                    : [],
+                actions: [
+                    ...(canUpdate ? [{ id: "edit-employee-payment", text: "Edit", link: `/employee-payments/${data.id}/edit` }] : []),
+                    ...(window.authLayout === "developer" ? [{ id: "delete-employee-payment", text: "Delete", onclick: `submitResourceDelete('/employee-payments/${data.id}')` }] : []),
+                ],
             };
 
             createContextMenu(contextMenuData);
@@ -52,12 +51,10 @@ function initEmployeePaymentsIndex() {
                     Method: data.details["Method"],
                     Amount: data.details["Amount"],
                 },
-                bottomActions: window.authLayout === "developer"
-                    ? [
-                        { id: "edit-employee-payment", text: "Edit", link: `/employee-payments/${data.id}/edit` },
-                        { id: "delete-employee-payment", text: "Delete", onclick: `submitResourceDelete('/employee-payments/${data.id}')` },
-                    ]
-                    : [],
+                bottomActions: [
+                    ...(canUpdate ? [{ id: "edit-employee-payment", text: "Edit", link: `/employee-payments/${data.id}/edit` }] : []),
+                    ...(window.authLayout === "developer" ? [{ id: "delete-employee-payment", text: "Delete", onclick: `submitResourceDelete('/employee-payments/${data.id}')` }] : []),
+                ],
             };
 
             createModal(modalData);

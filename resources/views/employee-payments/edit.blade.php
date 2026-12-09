@@ -74,12 +74,15 @@
 
 @push('page-scripts')
 <script defer src="{{ asset('js/pages/employee-payments-create.js') }}"></script>
-<script>
-    window.__employeePaymentEdit = @json([
+@php
+    $editConfig = [
         'category' => $category,
         'employee_id' => old('employee_id', $employeePayment->employee_id),
         'method' => old('method', $employeePayment->method),
-    ]);
+    ];
+@endphp
+<script>
+    window.__employeePaymentEdit = @json($editConfig);
 
     document.addEventListener('DOMContentLoaded', () => {
         const config = window.__employeePaymentEdit || {};
