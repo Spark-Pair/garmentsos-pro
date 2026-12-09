@@ -25,7 +25,8 @@
             <x-input label="Worker" id="worker" value="{{ $production->worker?->employee_name ?? '-' }}" disabled />
 
             <x-input label="{{ $dateLabel }}" name="{{ $dateName }}" id="{{ $dateName }}" type="date" value="{{ $dateValue }}" validateMax max="{{ now()->toDateString() }}" required />
-            <x-input label="Rate" name="rate" id="rate" type="number" value="{{ old('rate', $production->rate) }}" placeholder="Enter Rate" dataValidate="numeric" />
+            <x-input label="Rate" name="rate" id="rate" type="text" class="production-rate-input" value="{{ old('rate', $production->rate) }}" placeholder="Enter Rate"
+                withButton buttonInside btnId="production-rate-history-button" btnText="<i class='fas fa-history'></i>" />
             <x-input label="Issued By" name="issued_by_name" id="issued_by_name" value="{{ old('issued_by_name', $production->issued_by_name) }}" placeholder="Supervisor / issuer name" />
             <x-input label="Received By" name="received_by_name" id="received_by_name" value="{{ old('received_by_name', $production->received_by_name) }}" placeholder="Supervisor / receiver name" />
 
@@ -42,3 +43,7 @@
         </div>
     </form>
 @endsection
+
+@push('page-scripts')
+<script defer src="{{ asset('js/utils/production-rate-calculator.js') }}"></script>
+@endpush

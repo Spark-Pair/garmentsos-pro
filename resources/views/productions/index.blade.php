@@ -72,6 +72,7 @@
 
 
 @push('page-scripts')
+<script defer src="{{ asset('js/utils/production-rate-calculator.js') }}?v={{ config('app.version', 'local') }}"></script>
 <script defer src="{{ asset('js/pages/production-ticket-print.js') }}?v={{ config('app.version', 'local') }}"></script>
 <script defer src="{{ asset('js/pages/productions-index.js') }}?v={{ config('app.version', 'local') }}"></script>
 <script>

@@ -63,7 +63,7 @@
                 <span class="w-1/7" >${data.worker_name}</span>
                 <span class="w-1/8" >${data.status || (data.receive_date ? "Received" : "Pending")}</span>
                 <span class="w-1/8" title="${htmlAttr(partQuantitiesText(data))}">${formatNumbersWithDigits(data.quantity ?? 0, 1, 1)}</span>
-                <span class="w-1/8" >${formatNumbersWithDigits(data.rate ?? 0, 2, 2)}</span>
+                <span class="w-1/8" >${formatNumbersWithDigits(data.rate ?? 0, 30, 0)}</span>
                 <span class="w-1/8" >${formatNumbersWithDigits(data.amount ?? 0, 1, 1)}</span>
             </div>`;
         };
@@ -122,7 +122,7 @@
                 "Issued By": data.issued_by_name || '-',
                 "Received By": data.received_by_name || '-',
                 Quantity: formatNumbersWithDigits(data.quantity ?? 0, 1, 1),
-                Rate: data.rate ? formatNumbersWithDigits(data.rate, 2, 2) : '-',
+                Rate: data.rate ? formatNumbersWithDigits(data.rate, 30, 0) : '-',
                 Amount: data.amount ? formatNumbersWithDigits(data.amount, 1, 1) : '-',
             };
 
@@ -206,7 +206,10 @@
                                 </div>
                                 <div class="form-group">
                                     <label class="block mb-2 font-medium text-[var(--secondary-text)]">Rate</label>
-                                    <input type="number" step="0.01" min="0" name="rate" value="${data.rate || ""}" class="w-full rounded-lg border border-gray-600 bg-[var(--h-bg-color)] px-3 py-2 text-[var(--text-color)]">
+                                    <div class="relative">
+                                        <input type="text" name="rate" value="${htmlAttr(data.rate ?? "")}" class="production-rate-input w-full rounded-lg border border-gray-600 bg-[var(--h-bg-color)] py-2 pl-3 pr-12 text-[var(--text-color)]">
+                                        <button type="button" data-production-rate-history title="Rate calculation history" aria-label="Rate calculation history" class="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md bg-transparent text-sm text-gray-600 transition hover:bg-transparent hover:text-[var(--text-color)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-gray-600"><i class="fas fa-history"></i></button>
+                                    </div>
                                 </div>
                                 <div class="form-group">
                                     <label class="block mb-2 font-medium text-[var(--secondary-text)]">Issued By</label>

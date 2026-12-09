@@ -21,6 +21,7 @@
     'withImg' => false,
     'imgUrl' => '',
     'withButton' => false,
+    'buttonInside' => false,
     'btnId' => '',
     'btnText' => '+',
     'btnClass' => '',
@@ -73,13 +74,15 @@
     // For custom selects, data-error-for is the real hidden database field name.
     $errorTargetName = $attributes->get('data-error-for') ?: $name;
     $hasServerError = $showError && $errors->has($errorTargetName);
-    $hasRightAccessory = $withImg || $listInput;
-    $inputRightPadding = $listInput
+    $hasRightAccessory = $withImg || $listInput || $buttonInside;
+    $inputRightPadding = $buttonInside && $showError
+        ? 'pr-20'
+        : ($listInput
         ? 'pr-18'
         : ($showError
             ? ($hasRightAccessory ? 'pr-14' : 'pr-3')
-            : ($hasRightAccessory ? 'pr-3' : ''));
-    $errorIconRight = $hasRightAccessory ? 'right-8' : 'right-3';
+            : ($hasRightAccessory ? 'pr-3' : '')));
+    $errorIconRight = $buttonInside ? 'right-10' : ($hasRightAccessory ? 'right-8' : 'right-3');
 @endphp
 
 <div class="form-group relative {{ $parentGrow ? 'grow' : '' }} {{ $hasServerError ? 'has-field-error' : '' }}">
@@ -188,7 +191,8 @@
 
         @if ($withButton)
             <button id="{{ $btnId }}" type="button"
-                class="{{ $btnClass }} cursor-pointer rounded-lg bg-[var(--primary-color)] px-4 transition-all duration-300 hover:bg-[var(--h-primary-color)] disabled:cursor-not-allowed disabled:opacity-50 {{ $btnText === '+' ? 'text-lg font-bold' : 'text-nowrap' }}">
+                @if ($buttonInside) title="Rate calculation history" aria-label="Rate calculation history" @endif
+                class="{{ $buttonInside ? 'absolute right-2 top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-md bg-transparent p-0 text-sm text-gray-600 hover:bg-transparent hover:text-[var(--text-color)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-gray-600' : $btnClass . ' cursor-pointer rounded-lg bg-[var(--primary-color)] px-4 transition-all duration-300 hover:bg-[var(--h-primary-color)] disabled:cursor-not-allowed disabled:opacity-50 ' . ($btnText === '+' ? 'text-lg font-bold' : 'text-nowrap') }}">
                 {!! $btnText !!}
             </button>
         @endif

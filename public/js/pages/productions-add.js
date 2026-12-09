@@ -1454,7 +1454,7 @@
 
                 if (elem.value !== "" && elem.value !== "0") {
                     titleContainer.classList.add("hidden");
-                    rateInput.readOnly = true;
+                    rateInput.readOnly = false;
                     const selectedText = elem.closest(".selectParent").querySelector("li.selected").textContent;
                     rateInput.value = (selectedText.split("|")[1] || "").replace(/,/g, "").trim();
                     titleInput.value = selectedText.split("|")[0].trim();

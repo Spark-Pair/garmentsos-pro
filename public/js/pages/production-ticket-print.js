@@ -231,7 +231,7 @@
 
         const quantity = data.quantity || article.quantity || "-";
         const amount = money(data.amount);
-        const rate = formatNumbersWithDigits(data.rate, 2, 2);
+        const rate = formatNumbersWithDigits(data.rate, 30, 0);
         const balance = money(worker.balance);
         const issuedByName = data.issued_by_name || "-";
         const receivedByName = data.received_by_name || "-";

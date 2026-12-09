@@ -40,7 +40,6 @@ class Production extends Model
         'tags' => 'array',
         'materials' => 'array',
         'parts' => 'array',
-        'rate' => 'float',
         'amount' => 'float',
     ];
 

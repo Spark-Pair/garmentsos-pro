@@ -178,9 +178,9 @@ trait ProductionComputed
         return $date ? Carbon::parse($date) : null;
     }
 
-    private function effectiveRate(): ?float
+    private function effectiveRate(): ?string
     {
-        return $this->rate !== null ? (float) $this->rate : null;
+        return $this->rate !== null ? (string) $this->rate : null;
     }
 
     private function effectiveAmount(): ?float

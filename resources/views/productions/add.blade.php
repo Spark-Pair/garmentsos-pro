@@ -86,8 +86,12 @@
                 'name' => 'rate',
                 'id' => 'rate',
                 'placeholder' => 'Rate',
-                'oninput' => 'calculateAmount()',
-                'dataValidate' => 'numeric',
+                'class' => 'production-rate-input',
+                'buttonInside' => true,
+                'oninput' => 'productionRateInputChanged(this)',
+                'withButton' => true,
+                'btnId' => 'production-rate-history-button',
+                'btnText' => '<i class="fas fa-history"></i>',
             ])->render(),
             'amountOptional' => view('components.input', [
                 'label' => 'Amount',
@@ -161,18 +165,25 @@
                 'label' => 'Rate',
                 'name' => 'rate',
                 'id' => 'rate',
-                'readonly' => true,
                 'placeholder' => 'Rate',
-                'oninput' => 'calculateAmount()',
-                'dataValidate' => 'numeric',
+                'class' => 'production-rate-input',
+                'buttonInside' => true,
+                'oninput' => 'productionRateInputChanged(this)',
+                'withButton' => true,
+                'btnId' => 'production-rate-history-button',
+                'btnText' => '<i class="fas fa-history"></i>',
             ])->render(),
             'rateEditable' => view('components.input', [
                 'label' => 'Rate',
                 'name' => 'rate',
                 'id' => 'rate',
                 'placeholder' => 'Rate',
-                'oninput' => 'calculateAmount()',
-                'dataValidate' => 'numeric',
+                'class' => 'production-rate-input',
+                'buttonInside' => true,
+                'oninput' => 'productionRateInputChanged(this)',
+                'withButton' => true,
+                'btnId' => 'production-rate-history-button',
+                'btnText' => '<i class="fas fa-history"></i>',
             ])->render(),
             'amountReadonly' => view('components.input', [
                 'label' => 'Amount',
@@ -419,6 +430,7 @@
 
 
 @push('page-scripts')
+<script defer src="{{ asset('js/utils/production-rate-calculator.js') }}"></script>
 <script defer src="{{ asset('js/pages/production-ticket-print.js') }}"></script>
 <script defer src="{{ asset('js/pages/productions-add.js') }}"></script>
 <script>
