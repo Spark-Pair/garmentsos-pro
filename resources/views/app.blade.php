@@ -820,7 +820,7 @@
     <script defer src="{{ asset('js/utils/readonly.js') }}"></script>
     <script defer src="{{ asset('js/utils/amounts.js') }}"></script>
     <script defer src="{{ asset('js/utils/pusher-notifications.js') }}"></script>
-    <script defer src="{{ asset('js/components/select.js') }}"></script>
+    <script defer src="{{ asset('js/components/select.js') }}?v={{ $assetVersion }}-{{ filemtime(public_path('js/components/select.js')) }}"></script>
     <script defer src="{{ asset('js/components/input.js') }}?v={{ $assetVersion }}"></script>
     <script defer src="{{ asset('js/components/overlay-scrollbar.js') }}?v={{ $assetVersion }}"></script>
     <script defer src="{{ asset('js/app-init.js') }}"></script>

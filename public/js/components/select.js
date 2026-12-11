@@ -18,32 +18,6 @@ function getSelectScope(elem) {
     return elem.closest('form') || document;
 }
 
-function closeSelectDropdowns(except = null) {
-    document.querySelectorAll('.selectParent.select-open').forEach(selectParent => {
-        if (selectParent !== except) {
-            selectParent.classList.remove('select-open');
-        }
-    });
-}
-
-document.addEventListener('mousedown', event => {
-    if (!event.target.closest?.('.selectParent')) {
-        closeSelectDropdowns();
-    }
-}, true);
-
-document.addEventListener('focusin', event => {
-    closeSelectDropdowns(event.target.closest?.('.selectParent') || null);
-});
-
-document.addEventListener('scroll', event => {
-    if (!event.target.closest?.('.dropDownParent')) {
-        closeSelectDropdowns();
-    }
-}, true);
-
-window.addEventListener('resize', () => closeSelectDropdowns());
-
 function formatMultiSelectText(selectedTexts) {
     if (!selectedTexts.length) return "";
     if (selectedTexts.length <= 2) return selectedTexts.join(", ");
@@ -60,7 +34,12 @@ function selectThisOption(optionLiElem, options = {}) {
     const forId = optionLiElem.dataset.for;
     const scope = getSelectScope(optionLiElem);
     const selectSearch = scope.querySelector(`#${forId}`);
-    const dropdownSearch = optionLiElem.closest('.selectParent')?.querySelector('.dropDownParent input');
+    const selectParent = optionLiElem.closest('.selectParent');
+    const dropdownSearch = selectParent?.querySelector('.dropDownParent input');
+    const focusNextAfterSelection = selectParent?.dataset.focusNextAfterSelection === 'true';
+    if (focusNextAfterSelection) {
+        delete selectParent.dataset.focusNextAfterSelection;
+    }
     const dbInput = scope.querySelector(`.dbInput[data-for="${forId}"]`);
 
     if (!selectSearch || !dbInput) return;
@@ -112,8 +91,6 @@ function selectThisOption(optionLiElem, options = {}) {
             dropdownSearch.value = selectSearch.value;
         }
         dbInput.value = optionValue;
-        optionLiElem.closest('.selectParent')?.classList.remove('select-open');
-
         allOptions.forEach(li => li.classList.remove('selected'));
         optionLiElem.classList.add('selected');
     }
@@ -150,6 +127,10 @@ function selectThisOption(optionLiElem, options = {}) {
     ) {
         validateInput(selectSearch);
     }
+
+    if (focusNextAfterSelection && typeof window.focusNextFormField === 'function') {
+        setTimeout(() => window.focusNextFormField(selectSearch), 0);
+    }
 }
 
 document.addEventListener('mousedown', event => {
@@ -159,6 +140,9 @@ document.addEventListener('mousedown', event => {
     const dbInput = getSelectScope(option).querySelector(
         `.dbInput[data-for="${CSS.escape(option.dataset.for || '')}"]`
     );
+    if (dbInput && dbInput.dataset.multiple !== 'true') {
+        option.closest('.selectParent')?.setAttribute('data-focus-next-after-selection', 'true');
+    }
     if (dbInput?.dataset.multiple === 'true') {
         event.preventDefault();
     }
@@ -314,8 +298,6 @@ function selectFirstOption(forId, scope = document, options = {}) {
 
 function selectClicked(input) {
     const selectParent = input.closest('.selectParent');
-    closeSelectDropdowns(selectParent);
-    selectParent.classList.add('select-open');
     const searchInput = selectParent.querySelector('.dropDownParent input');
     const dropdown = selectParent.querySelector('.optionsDropdown');
     const dropdownParent = selectParent.querySelector('.dropDownParent');
@@ -331,7 +313,6 @@ function selectClicked(input) {
         dropdown.querySelectorAll('li.selected')
     );
 
-    searchInput.focus();
     searchInput.value = '';
 
     searchSelect(searchInput);
@@ -366,6 +347,7 @@ function selectClicked(input) {
     }
 
     dropdownParent.style.top = `${top}px`;
+    searchInput.focus({ preventScroll: true });
 
     // ===============================
     // Scroll to selected option
@@ -390,8 +372,10 @@ function selectClicked(input) {
 
 function selectKeyDown(event, input) {
     if (event.key === 'Escape') {
-        input.closest('.selectParent')?.classList.remove('select-open');
         input.blur();
+        if (typeof window.focusNextFormField === 'function') {
+            setTimeout(() => window.focusNextFormField(input), 0);
+        }
         return;
     }
 

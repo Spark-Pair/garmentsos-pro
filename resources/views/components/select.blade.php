@@ -65,7 +65,6 @@
      */
     .dropDownParent {
         opacity: 0;
-        visibility: hidden;
         pointer-events: none;
         transition:
             opacity 0.3s ease-in-out,
@@ -73,22 +72,27 @@
         translate: 0 -10px;
     }
 
-    .selectParent.select-open .dropDownParent {
+    .selectParent:has(input:focus) .dropDownParent {
         opacity: 1;
-        visibility: visible;
         pointer-events: all;
         translate: 0;
     }
 
-    .selectParent:focus-within > .form-group > .field-control > input:first-child {
+    .selectParent:has(> .form-group > .field-control > input:not([type="hidden"]):focus) > .form-group > .field-control > input:first-child {
         outline: 1px solid var(--primary-color);
         outline-offset: 2px;
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 22%, transparent);
     }
 
-    .form-group.has-field-error > .selectParent:focus-within > .form-group > .field-control > input:first-child {
+    .form-group.has-field-error > .selectParent:has(> .form-group > .field-control > input:not([type="hidden"]):focus) > .form-group > .field-control > input:first-child {
         outline-color: var(--border-error) !important;
         box-shadow: 0 0 0 2px color-mix(in srgb, var(--border-error) 12%, transparent) !important;
+    }
+
+    .selectParent .dropDownParent input:focus {
+        outline: 1px solid var(--primary-color);
+        outline-offset: 1px;
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 22%, transparent);
     }
 
     .selected {
