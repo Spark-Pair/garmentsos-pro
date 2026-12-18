@@ -207,6 +207,7 @@ class Customer extends Model
 
         // --- Fetch invoices & payments ---
         $invoices = $this->invoices()
+            ->with('order')
             ->whereBetween(\Illuminate\Support\Facades\DB::raw('DATE(date)'), [$from->toDateString(), $to->toDateString()])
             ->when($hasBranchScope && Schema::hasColumn('invoices', 'branch_id'), fn ($query) => $query->where(function ($nested) use ($branchIds, $includeNullBranchRecords) {
                 $nested->whereIn('branch_id', $branchIds);
@@ -325,7 +326,8 @@ class Customer extends Model
             $biltyNo = $i->bilty ? $i->bilty->bilty_no : '-';
             $cargoName = $i->cargo_name ?? '-';
             $cartonCount = $i->carton_count ?? '-';
-            return "$orderNo | $biltyNo | $cargoName | $cartonCount";
+            $deliverTo = $i->order?->deliver_to ?: '-';
+            return "$orderNo | $biltyNo | $cargoName | $cartonCount | Deliver To: $deliverTo";
         };
 
         if ($type === 'summarized') {
@@ -481,7 +483,8 @@ class Customer extends Model
                         'payment' => 0,
                         'description' => $i->invoice_no
                             . ' | ' . \App\Support\Money::format($grossAmount)
-                            . ' | ' . rtrim(rtrim(number_format($discountPercent, 2), '0'), '.') . '%',
+                            . ' | ' . rtrim(rtrim(number_format($discountPercent, 2), '0'), '.') . '%'
+                            . ' | Deliver To: ' . ($i->order?->deliver_to ?: '-'),
                         'created_at' => $i->created_at,
                         'source' => [
                             'type' => 'invoice',
