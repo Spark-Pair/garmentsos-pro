@@ -327,7 +327,7 @@ class Customer extends Model
             $cargoName = $i->cargo_name ?? '-';
             $cartonCount = $i->carton_count ?? '-';
             $deliverTo = $i->order?->deliver_to ?: '-';
-            return "$orderNo | $biltyNo | $cargoName | $cartonCount | Deliver To: $deliverTo";
+            return "$orderNo | $biltyNo | $cargoName | $cartonCount | $deliverTo";
         };
 
         if ($type === 'summarized') {
@@ -484,7 +484,7 @@ class Customer extends Model
                         'description' => $i->invoice_no
                             . ' | ' . \App\Support\Money::format($grossAmount)
                             . ' | ' . rtrim(rtrim(number_format($discountPercent, 2), '0'), '.') . '%'
-                            . ' | Deliver To: ' . ($i->order?->deliver_to ?: '-'),
+                            . ' | ' . ($i->order?->deliver_to ?: '-'),
                         'created_at' => $i->created_at,
                         'source' => [
                             'type' => 'invoice',

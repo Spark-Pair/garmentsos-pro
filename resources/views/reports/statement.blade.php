@@ -330,6 +330,10 @@
                                                             str_starts_with((string) ($statement['reff_no'] ?? ''), 'OB-')
                                                             || strcasecmp((string) ($statement['method'] ?? ''), 'Opening Balance') === 0
                                                         );
+                                                        $statementMethod = (string) ($statement['method'] ?? '-');
+                                                        if (strtolower(trim($statementMethod)) === 'program') {
+                                                            $statementMethod = 'online';
+                                                        }
 
                                                         if ($statement['type'] == 'invoice') {
                                                             $balance += $statement['bill'];
@@ -356,7 +360,7 @@
                                                             <div class="td font-medium w-[11.5%]">{{ $isOpeningBalanceRow ? ($statementType === 'summarized' ? 'Opening Balance' : '-') : $statement['date']->format('d-M-Y') }}</div>
                                                             @if(in_array($statementType, ['detailed', 'general']))
                                                                 <div class="td font-medium w-[10%]">{{ $statement['reff_no'] }}</div>
-                                                                <div class="td font-medium w-[10%] capitalize">{{ $isOpeningBalanceEntryRow ? 'Opening Entry' : ($statement['method'] ?? "-") }}</div>
+                                                                <div class="td font-medium w-[10%] capitalize">{{ $isOpeningBalanceEntryRow ? 'Opening Entry' : $statementMethod }}</div>
                                                                 <div class="td font-medium w-[30%] text-nowrap  {{ $isOpeningBalanceRow ? 'text-left font-semibold' : '' }}">{{ $isOpeningBalanceEntryRow ? 'Opening Balance Entry' : ($statement['description'] ?? "-") }}</div>
                                                             @endif
                                                             <div class="td font-medium w-[11%]">{{ \App\Support\Money::format($statement['bill'] ?? 0) }}</div>
@@ -479,6 +483,10 @@
                                                                 str_starts_with((string) ($statement['reff_no'] ?? ''), 'OB-')
                                                                 || strcasecmp((string) ($statement['method'] ?? ''), 'Opening Balance') === 0
                                                             );
+                                                            $statementMethod = (string) ($statement['method'] ?? '-');
+                                                            if (strtolower(trim($statementMethod)) === 'program') {
+                                                                $statementMethod = 'online';
+                                                            }
 
                                                             if ($statement['type'] == 'invoice') {
                                                                 $balance += $statement['bill'];
@@ -505,7 +513,7 @@
                                                                 <div class="td font-medium w-[11.5%]">{{ $isOpeningBalanceRow ? ($statementType === 'summarized' ? 'Opening Balance' : '-') : $statement['date']->format('d-M-Y') }}</div>
                                                                 @if(in_array($statementType, ['detailed', 'general']))
                                                                     <div class="td font-medium w-[10%]">{{ $statement['reff_no'] }}</div>
-                                                                    <div class="td font-medium w-[10%] capitalize">{{ $isOpeningBalanceEntryRow ? 'Opening Entry' : ($statement['method'] ?? "-") }}</div>
+                                                                    <div class="td font-medium w-[10%] capitalize">{{ $isOpeningBalanceEntryRow ? 'Opening Entry' : $statementMethod }}</div>
                                                                     <div class="td font-medium w-[30%] text-nowrap overflow-hidden {{ $isOpeningBalanceRow ? 'text-left font-semibold' : '' }}">{{ $isOpeningBalanceEntryRow ? 'Opening Balance Entry' : ($statement['description'] ?? "-") }}</div>
                                                                 @endif
                                                                 <div class="td font-medium w-[11%]">{{ \App\Support\Money::format($statement['bill'] ?? 0) }}</div>
