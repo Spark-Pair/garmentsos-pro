@@ -253,6 +253,7 @@
             remarksInputHtml: @json($remarksInputHtml),
             routes: {
                 splitPayment: @json(url('customer-payments') . '/:id/split'),
+                sameDayClear: @json(url('customer-payments') . '/:id/same-day-clear'),
                 updateClear: @json(url('customer-payments') . '/:paymentId/clears/:clearId'),
                 deleteClear: @json(url('customer-payments') . '/:paymentId/clears/:clearId'),
             },

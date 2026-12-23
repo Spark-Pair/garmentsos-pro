@@ -43,6 +43,15 @@ function initCustomerPaymentsIndex() {
     window.createRow = createRow;
     window.renderCalculation = renderCalculation;
 
+    function sameDayClearDate(paymentData) {
+        const instrumentDate = paymentData.method === 'cheque'
+            ? paymentData.cheque_date
+            : paymentData.slip_date;
+        const date = String(instrumentDate || '').split('T')[0];
+
+        return date && date <= localDateString() ? date : null;
+    }
+
     window.generateClearModal = function(item) {
         let data = item.data;
 
@@ -64,6 +73,21 @@ function initCustomerPaymentsIndex() {
         prepareClearPaymentComponents(form, data);
     }
 
+    window.submitSameDayClear = function(paymentId, clearDate) {
+        const date = String(clearDate || '').split('T')[0];
+        if (!paymentId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = config.routes.sameDayClear.replace(':id', encodeURIComponent(paymentId));
+        form.innerHTML = `
+            <input type="hidden" name="_token" value="${document.querySelector('meta[name="csrf-token"]')?.content || ''}">
+            <input type="hidden" name="clear_date" value="${date}">
+        `;
+        document.body.appendChild(form);
+        form.submit();
+    }
+
     window.generateContextMenu = function(e) {
         e.preventDefault();
         let item = e.target.closest('.item');
@@ -80,10 +104,18 @@ function initCustomerPaymentsIndex() {
         };
 
         if ((data.data.method === 'cheque' || data.data.method === 'slip') && new Date(data.data.date) <= new Date()) {
-            if ((data.clear_date == null || data.clear_date == 'pending' || data.clear_date == 'Pending') && data.issued == 'Issued') {
+            if ((data.clear_date == null || data.clear_date == 'pending' || data.clear_date == 'Pending')
+                && data.issued == 'Issued') {
                 contextMenuData.actions.push(
                     {id: 'clear', text: 'Clear', onclick: `generateClearModal(${JSON.stringify(data)})`},
                 );
+                if (Number(data.cleared_amount_numeric || 0) === 0 && sameDayClearDate(data.data)) {
+                    contextMenuData.actions.push({
+                        id: 'same-day-clear',
+                        text: 'Same Day Clear',
+                        onclick: `submitSameDayClear(${Number(data.id)}, '${sameDayClearDate(data.data)}')`,
+                    });
+                }
             }
         }
 
@@ -178,10 +210,18 @@ function initCustomerPaymentsIndex() {
         }
 
         if ((data.data.method === 'cheque' || data.data.method === 'slip') && new Date(data.data.date) <= new Date()) {
-            if ((data.clear_date == null || data.clear_date == 'pending' || data.clear_date == 'Pending') && data.issued == 'Issued') {
+            if ((data.clear_date == null || data.clear_date == 'pending' || data.clear_date == 'Pending')
+                && data.issued == 'Issued') {
                 modalData.bottomActions.push(
                     {id: 'clear', text: 'Clear', onclick: `generateClearModal(${JSON.stringify(data)})`},
                 );
+                if (Number(data.cleared_amount_numeric || 0) === 0 && sameDayClearDate(data.data)) {
+                    modalData.bottomActions.push({
+                        id: 'same-day-clear',
+                        text: 'Same Day Clear',
+                        onclick: `submitSameDayClear(${Number(data.id)}, '${sameDayClearDate(data.data)}')`,
+                    });
+                }
             }
         }
 
@@ -249,6 +289,17 @@ function initCustomerPaymentsIndex() {
 
     function prepareClearPaymentComponents(form, paymentData, clearRecord = null) {
         if (!form) return;
+
+        const remarksInput = form.querySelector('#remarks');
+        if (remarksInput && remarksInput.dataset.clearEnterBound !== '1') {
+            remarksInput.dataset.clearEnterBound = '1';
+            remarksInput.addEventListener('keydown', (event) => {
+                if (event.key !== 'Enter') return;
+
+                event.preventDefault();
+                form.querySelector('#clear-in-modal')?.focus();
+            });
+        }
 
         const clearDate = form.querySelector('#clear_date');
         if (clearDate) {

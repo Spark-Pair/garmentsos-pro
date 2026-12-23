@@ -80,6 +80,10 @@ class AppPermissionService
         $routeName = (string) $request->route()?->getName();
         $last = str($routeName)->afterLast('.')->toString();
 
+        if ($routeName === 'customer-payments.same-day-clear') {
+            return 'update';
+        }
+
         if ($request->isMethod('delete') || $last === 'destroy') {
             return 'delete';
         }

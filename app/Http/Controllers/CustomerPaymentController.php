@@ -847,6 +847,79 @@ class CustomerPaymentController extends Controller
         return redirect()->back()->with('success', 'Payment partial cleared successfully.');
     }
 
+    public function sameDayClear(Request $request, $id)
+    {
+        if ($resp = $this->denyIfNoRole(['developer', 'owner', 'admin', 'accountant'])) {
+            return $resp;
+        }
+
+        $result = DB::transaction(function () use ($id) {
+            $payment = CustomerPayment::query()
+                ->with('paymentClearRecord')
+                ->lockForUpdate()
+                ->find($id);
+
+            if (!$payment) {
+                return 'Payment record not found.';
+            }
+
+            app(ModuleBranchService::class)->assertRecordInAllowedBranch($payment, 'customer_payments');
+
+            if (!in_array($payment->method, ['cheque', 'slip'], true)) {
+                return 'Same Day Clear is only available for cheque or slip payments.';
+            }
+
+            if ($payment->issued !== 'Issued') {
+                return 'Only issued cheque or slip payments can be cleared.';
+            }
+
+            if ($payment->clear_date !== null) {
+                return 'Payment is already cleared.';
+            }
+
+            $instrumentNo = $payment->method === 'cheque' ? $payment->cheque_no : $payment->slip_no;
+            $clearDate = $payment->method === 'cheque' ? $payment->cheque_date : $payment->slip_date;
+
+            if (empty($instrumentNo) || !$clearDate) {
+                return 'Cheque/slip number and date are required for Same Day Clear.';
+            }
+
+            if ($clearDate->isFuture()) {
+                return 'A future cheque/slip date cannot be cleared yet.';
+            }
+
+            $alreadyCleared = (float) $payment->paymentClearRecord()->sum('amount');
+            if ($alreadyCleared !== 0.0) {
+                return 'Same Day Clear is only available when the clear amount is zero.';
+            }
+
+            $bankAccountId = $payment->bank_account_id;
+            $hasBankAccount = $bankAccountId
+                && \App\Models\BankAccount::query()->whereKey($bankAccountId)->exists();
+
+            PaymentClear::create([
+                'payment_id' => $payment->id,
+                'clear_date' => $clearDate->toDateString(),
+                'method' => $hasBankAccount ? 'online' : 'cash',
+                'bank_account_id' => $hasBankAccount ? $bankAccountId : null,
+                'amount' => (float) $payment->amount,
+                'reff_no' => $instrumentNo,
+                'remarks' => 'Same Day Clear',
+            ]);
+
+            $payment->clear_date = $clearDate->toDateString();
+            $payment->save();
+
+            return null;
+        });
+
+        if ($result !== null) {
+            return redirect()->back()->with('error', $result);
+        }
+
+        return redirect()->back()->with('success', 'Payment cleared on the cheque/slip date.');
+    }
+
     public function updateClear(Request $request, CustomerPayment $payment, PaymentClear $paymentClear)
     {
         if (!app_menu_can('customer_payments', ['developer', 'owner', 'admin', 'accountant'], 'update')) {
