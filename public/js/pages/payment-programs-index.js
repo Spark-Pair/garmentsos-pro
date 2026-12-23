@@ -562,12 +562,14 @@ function initPaymentProgramsIndex() {
             );
         }
 
-        if (isDeveloperUser()) {
+        if (canUpdateModule('payment_programs')) {
             contextMenuData.actions.push({
                 id: 'edit-payment-program',
                 text: 'Edit',
                 link: `/payment-programs/${data.id}/edit`,
             });
+        }
+        if (isDeveloperUser('payment_programs')) {
             contextMenuData.actions.push({
                 id: 'delete-payment-program',
                 text: 'Delete',
@@ -688,12 +690,14 @@ function initPaymentProgramsIndex() {
             );
         }
 
-        if (isDeveloperUser()) {
+        if (canUpdateModule('payment_programs')) {
             modalData.bottomActions.push({
                 id: 'edit-payment-program',
                 text: 'Edit',
                 link: `/payment-programs/${data.id}/edit`,
             });
+        }
+        if (isDeveloperUser('payment_programs')) {
             modalData.bottomActions.push({
                 id: 'delete-payment-program',
                 text: 'Delete',

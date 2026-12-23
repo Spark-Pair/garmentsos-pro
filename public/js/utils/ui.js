@@ -100,6 +100,17 @@ function isDeveloperUser(moduleKey = null) {
     return Boolean(key && modules.includes(key));
 }
 
+function canUpdateModule(moduleKey = null) {
+    const key = moduleKey || window.__appConfig?.currentModuleKey || window.__currentModuleKey || null;
+    if (!key) return false;
+
+    const modules = Array.isArray(window.__appConfig?.updatePermissionModules)
+        ? window.__appConfig.updatePermissionModules
+        : [];
+
+    return modules.includes(key) || isDeveloperUser(key);
+}
+
 function hideNotification(notificationElem) {
     notificationElem.classList.add('fade-out');
     notificationElem.addEventListener('animationend', () => {

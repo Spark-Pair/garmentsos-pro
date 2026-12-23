@@ -33,12 +33,14 @@
             text: 'Print Sales Return',
             link: `/sales-returns/print/${encodeURIComponent(data.return_no)}`,
         }];
-        if (isDeveloperUser()) {
+        if (canUpdateModule('sales_returns')) {
             actions.push({
                 id: 'edit-sales-return',
                 text: 'Edit',
                 link: `/sales-returns/${data.id}/edit`,
             });
+        }
+        if (isDeveloperUser('sales_returns')) {
             actions.push({
                 id: 'delete-sales-return',
                 text: 'Delete',
@@ -73,12 +75,14 @@
             }],
         };
 
-        if (isDeveloperUser()) {
+        if (canUpdateModule('sales_returns')) {
             modalData.bottomActions.push({
                 id: 'edit-sales-return',
                 text: 'Edit',
                 link: `/sales-returns/${data.id}/edit`,
             });
+        }
+        if (isDeveloperUser('sales_returns')) {
             modalData.bottomActions.push({
                 id: 'delete-sales-return',
                 text: 'Delete',

@@ -107,7 +107,7 @@
             actions: [{ id: 'print', text: 'Print Order', onclick: 'printOrder(this)' }],
         };
 
-        if ((data.status == 'pending' && canEditOrderRoles.includes(window.__currentUserRole)) || isDeveloper()) {
+        if ((data.status == 'pending' && canEditOrderRoles.includes(window.__currentUserRole)) || canUpdateModule('orders')) {
             contextMenuData.actions.push({ id: 'edit', text: 'Edit', dataId: data.id });
         }
         if (isDeveloper()) {
@@ -126,7 +126,7 @@
             bottomActions: [{ id: 'print', text: 'Print Order', onclick: 'printOrder(this)' }],
         };
 
-        if ((data.status == 'pending' && canEditOrderRoles.includes(window.__currentUserRole)) || isDeveloper()) {
+        if ((data.status == 'pending' && canEditOrderRoles.includes(window.__currentUserRole)) || canUpdateModule('orders')) {
             modalData.bottomActions.push({ id: 'edit', text: 'Edit', dataId: data.id });
         }
         if (isDeveloper()) {

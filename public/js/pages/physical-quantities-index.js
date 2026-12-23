@@ -37,12 +37,14 @@
             const hasPhysicalQuantityRecord = /^\d+$/.test(String(data.id || ""));
 
             const actions = [];
-            if (isDeveloperUser() && hasPhysicalQuantityRecord) {
+            if (canUpdateModule('physical_quantities') && hasPhysicalQuantityRecord) {
                 actions.push({
                     id: "edit-physical-quantity",
                     text: "Edit",
                     link: `/physical-quantities/${data.id}/edit`,
                 });
+            }
+            if (isDeveloperUser('physical_quantities') && hasPhysicalQuantityRecord) {
                 actions.push({
                     id: "delete-physical-quantity",
                     text: "Delete",
@@ -64,7 +66,8 @@
         window.generateModal = function generateModal(item) {
             const data = JSON.parse(item.dataset.json);
             const partialRecords = Array.isArray(data.partial_records) ? data.partial_records : [];
-            const canManageRecords = isDeveloperUser();
+            const canManageRecords = isDeveloperUser('physical_quantities');
+            const canEditRecords = canUpdateModule('physical_quantities');
 
             const modalData = {
                 id: "modalForm",
@@ -88,7 +91,7 @@
                         { label: "Packets", class: "w-[13%] text-center" },
                         { label: "Source", class: "w-[19%] text-left" },
                         { label: "Created By", class: "w-[19%] text-left" },
-                        { label: "Actions", class: `${canManageRecords ? "w-[14%]" : "hidden"} text-right` },
+                        { label: "Actions", class: `${canEditRecords || canManageRecords ? "w-[14%]" : "hidden"} text-right` },
                     ],
                     body: partialRecords.map((record) => [
                         { data: record.date || "-", class: "w-[16%] text-left" },
@@ -97,14 +100,12 @@
                         { data: record.source || "-", class: "w-[19%] text-left" },
                         { data: record.created_by || "-", class: "w-[19%] text-left capitalize truncate" },
                         {
-                            rawHTML: canManageRecords
+                            rawHTML: canEditRecords || canManageRecords
                                 ? `<div class="w-[14%] flex justify-end gap-1">
-                                    <a href="/physical-quantities/${record.id}/edit" class="flex size-8 items-center justify-center rounded-lg text-[var(--secondary-text)] transition-all duration-300 ease-in-out hover:bg-[var(--h-bg-color)] hover:text-[var(--text-color)]" title="Edit" aria-label="Edit">
-                                        <i class="fas fa-pen text-xs"></i>
-                                    </a>
-                                    <button type="button" onclick="event.stopPropagation(); submitResourceDelete('/physical-quantities/${record.id}')" class="flex size-8 items-center justify-center rounded-lg text-[var(--border-error)] transition-all duration-300 ease-in-out hover:bg-[var(--bg-error)] hover:text-[var(--text-error)]" title="Delete" aria-label="Delete">
+                                    ${canEditRecords ? `<a href="/physical-quantities/${record.id}/edit" class="flex size-8 items-center justify-center rounded-lg text-[var(--secondary-text)] transition-all duration-300 ease-in-out hover:bg-[var(--h-bg-color)] hover:text-[var(--text-color)]" title="Edit" aria-label="Edit"><i class="fas fa-pen text-xs"></i></a>` : ''}
+                                    ${canManageRecords ? `<button type="button" onclick="event.stopPropagation(); submitResourceDelete('/physical-quantities/${record.id}')" class="flex size-8 items-center justify-center rounded-lg text-[var(--border-error)] transition-all duration-300 ease-in-out hover:bg-[var(--bg-error)] hover:text-[var(--text-error)]" title="Delete" aria-label="Delete">
                                         <i class="fas fa-trash text-xs"></i>
-                                    </button>
+                                    </button>` : ''}
                                 </div>`
                                 : `<div class="hidden"></div>`,
                         },

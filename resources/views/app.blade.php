@@ -107,21 +107,30 @@
     }
 
     $developerModeModules = [];
+    $updatePermissionModules = [];
     if (Auth::check() && !request()->is('login') && !request()->is('setup')) {
         try {
             $permissionService = app(\App\Services\Access\AppPermissionService::class);
             $branchModuleService = app(\App\Services\Branches\ModuleBranchService::class);
-            $developerModeModules = collect(array_keys($branchModuleService->moduleRegistry()))
+            $moduleKeys = collect(array_keys($branchModuleService->moduleRegistry()));
+            $developerModeModules = $moduleKeys
                 ->filter(fn ($moduleKey) => $permissionService->can(Auth::user(), $moduleKey, 'override'))
+                ->values()
+                ->all();
+            $updatePermissionModules = $moduleKeys
+                ->filter(fn ($moduleKey) => $permissionService->hasRule(Auth::user(), $moduleKey)
+                    && $permissionService->can(Auth::user(), $moduleKey, 'update'))
                 ->values()
                 ->all();
         } catch (\Throwable) {
             $developerModeModules = [];
+            $updatePermissionModules = [];
         }
     }
 
     $appConfig['currentModuleKey'] = $currentBranchModuleKey;
     $appConfig['developerModeModules'] = $developerModeModules;
+    $appConfig['updatePermissionModules'] = $updatePermissionModules;
     $assetVersion = config('app.version', config('updater.current_version', '1'));
     $suppressPageFlashMessages = request()->route()?->getActionMethod() === 'edit';
 @endphp

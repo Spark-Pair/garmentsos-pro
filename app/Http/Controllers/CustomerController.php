@@ -193,7 +193,7 @@ class CustomerController extends Controller
             return $resp;
         }
 
-        $isDeveloper = Auth::user()->role == 'developer' || app_can('suppliers', 'override');
+        $isDeveloper = Auth::user()->role == 'developer' || app_can('customers', 'override');
 
         app(ModuleBranchService::class)->assertRecordInAllowedBranch($customer, 'customers');
 
@@ -218,7 +218,7 @@ class CustomerController extends Controller
             return $resp;
         }
 
-        $isDeveloper = Auth::user()->role == 'developer' || app_can('suppliers', 'override');
+        $isDeveloper = Auth::user()->role == 'developer' || app_can('customers', 'override');
 
         app(ModuleBranchService::class)->assertRecordInAllowedBranch($customer, 'customers');
 

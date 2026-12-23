@@ -1113,7 +1113,7 @@ class InvoiceController extends Controller
     {
         if (
             !$this->checkRole(['developer', 'owner', 'admin', 'accountant']) &&
-            !app_can('orders', 'override')
+            !app_can('invoices', 'override')
         ) {
             return redirect(route('home'))->with('error', 'You do not have permission to access this page.');
         }
@@ -1125,7 +1125,7 @@ class InvoiceController extends Controller
         // Detect the real invoice type from what's actually stored on the record,
         // instead of assuming "order" like the old code did.
         $invoiceType = $invoice->shipment_no ? 'shipment' : ($invoice->order_no ? 'order' : 'manual');
-        $isDeveloper = Auth::user()?->role === 'developer' || app_can('orders', 'override');
+        $isDeveloper = Auth::user()?->role === 'developer' || app_can('invoices', 'override');
     
         $branches = app(ModuleBranchService::class);
     

@@ -102,13 +102,14 @@
             ],
         };
 
-        if (isDeveloperUser()) {
+        if (canUpdateModule('invoices')) {
             contextMenuData.actions.push({
                 id: 'edit-invoice',
                 text: 'Edit',
                 link: `/invoices/${data.id}/edit`,
             });
-
+        }
+        if (isDeveloperUser('invoices')) {
             contextMenuData.actions.push({
                 id: 'delete-invoice',
                 text: 'Delete',
@@ -130,13 +131,14 @@
             ],
         };
 
-        if (isDeveloperUser()) {
+        if (canUpdateModule('invoices')) {
             modalData.bottomActions.push({
                 id: 'edit-invoice',
                 text: 'Edit',
                 link: `/invoices/${data.id}/edit`,
             });
-
+        }
+        if (isDeveloperUser('invoices')) {
             modalData.bottomActions.push({
                 id: 'delete-invoice',
                 text: 'Delete',

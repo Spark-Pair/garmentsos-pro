@@ -178,6 +178,11 @@ class DailyLedgerController extends Controller
     {
         $authLayout = $this->getAuthLayout($request->route()->getName(), 'table');
         $branches = app(ModuleBranchService::class);
+        $canUpdate = app_menu_can(
+            'daily_ledger',
+            ['developer', 'owner', 'admin', 'accountant'],
+            'update'
+        );
 
         if ($request->ajax()) {
 
@@ -448,7 +453,7 @@ class DailyLedgerController extends Controller
 
         return view(
             'daily-ledger.summary',
-            compact('authLayout')
+            compact('authLayout', 'canUpdate')
         );
     }
 
