@@ -35,9 +35,12 @@
                         text: "Update Image",
                         onclick: `generateUpdateImageModal(${JSON.stringify(data)})`,
                     },
-                    { id: "edit", text: "Edit" },
                 ],
             };
+
+            if (data.ordered_quantity == 0 || isDeveloperUser('articles')) {
+                contextMenuData.actions.push({ id: "edit", text: "Edit" });
+            }
 
             if (data.sales_rate == 0) {
                 contextMenuData.actions.push({
